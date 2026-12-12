@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tính phôi bu lông chữ U</title>
+<meta name="claude:search" content="Máy tính chiều dài phôi bu lông chữ U (U-bolt) cho gia công cơ khí. Nhập chiều cao H và chiều rộng W, chọn đơn vị mm, cm hoặc m, trang trả về chiều dài thanh cần cắt L = 2H − W + πW/2 kèm hình chữ U vẽ theo đúng tỉ lệ. Giao diện bảng điều khiển màu thép, số kết quả lớn, có nhập số lượng để ra tổng chiều dài thép.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#5a636b,#9aa4ad);
+--line:light-dark(#b7c0c7,#353b41);--red:#e8251a;--w:light-dark(#1565c0,#5aa2ff);--h:light-dark(#2e7d32,#5fd068);
+--rod:light-dark(#cfd5da,#4a5157);--rodEdge:light-dark(#5f666c,#20252a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#0d0f11;color:#fff;padding:18px 20px}
+header div,main{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(26px,4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;margin:0}
+header p{margin:6px 0 0;color:#b9c2c9;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font:600 20px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 14px}
+svg{width:100%;height:auto;display:block}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.note b{color:var(--red)}
+.inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:12px;align-items:end}
+@media(max-width:480px){.inputs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.inputs .u{grid-column:1/-1}}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+label i{font-style:normal;font-family:"Inter Tight",sans-serif;font-size:20px;margin-right:4px}
+.lw i{color:var(--w)}.lh i{color:var(--h)}
+input,select{width:100%;height:52px;font:600 20px Inter,sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:1px;border-color:transparent}
+input.bad{border-color:var(--red)}
+.big{margin:20px 0 6px;background:#0d0f11;color:#fff;border-radius:12px;padding:18px 20px}
+.big small{display:block;color:#b9c2c9;font-size:14px}
+.big strong{display:block;font:700 clamp(40px,7vw,64px)/1.05 "Inter Tight",sans-serif;color:#fff;overflow-wrap:anywhere}
+.big strong span{font-size:.45em;color:#b9c2c9;margin-left:8px}
+.big .err{color:#ff8a80;font:600 18px Inter,sans-serif}
+.conv{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;color:#d5dbe0;font-size:15px}
+.rows{margin:14px 0 0;padding:0;list-style:none}
+.rows li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rows li span:last-child{font-weight:600;white-space:nowrap}
+.f{margin-top:14px;background:var(--bg);border-radius:10px;padding:12px 14px;font:600 18px "Inter Tight",sans-serif;text-align:center}
+.qty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;align-items:end;margin-top:16px}
+.tot{font:700 22px "Inter Tight",sans-serif;padding-bottom:12px}
+.tot small{display:block;font:500 13px Inter,sans-serif;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:0;font:600 16px Inter,sans-serif;cursor:pointer;background:var(--red);color:#fff}
+button.sec{background:transparent;color:var(--ink);border:2px solid var(--line)}
+#msg{font-size:14px;color:var(--mute);align-self:center}
+</style>
+</head>
+<body>
+<header><div><h1>Tính phôi bu lông chữ U</h1><p>Nhập chiều cao H và chiều rộng W, app ra chiều dài thanh cần cắt L.</p></div></header>
+<main>
+<section>
+  <h2>Phép tính</h2>
+  <div class="inputs">
+    <div><label class="lh" for="H"><i>H</i> chiều cao</label><input id="H" inputmode="decimal" autocomplete="off" value="210"></div>
+    <div><label class="lw" for="W"><i>W</i> chiều rộng</label><input id="W" inputmode="decimal" autocomplete="off" value="170"></div>
+    <div class="u"><label for="unit">Đơn vị</label><select id="unit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option></select></div>
+  </div>
+  <div class="big" aria-live="polite">
+    <small>Chiều dài phôi L</small>
+    <div id="out"></div>
+    <div class="conv" id="conv"></div>
+  </div>
+  <div class="f">L = 2H − W + π × W / 2</div>
+  <div class="qty">
+    <div><label for="n">Số lượng cái</label><input id="n" inputmode="numeric" autocomplete="off" value="1"></div>
+    <div class="tot" id="tot"></div>
+  </div>
+  <div class="btns">
+    <button id="copy">Sao chép kết quả</button>
+    <button class="sec" id="reset">Nhập lại</button>
+    <span id="msg"></span>
+  </div>
+</section>
+<section>
+  <h2>Hình ký hiệu</h2>
+  <svg id="fig" viewBox="0 0 480 425" role="img" aria-label="Bu lông chữ U với kích thước H và W"></svg>
+  <p class="note">Nét đứt <b>đỏ</b> là giữa thân thanh. Đo <b style="color:var(--w)">W</b> từ giữa chân này sang giữa chân kia, đo <b style="color:var(--h)">H</b> từ giữa thân thanh ở đáy lên tới đầu chân. Hình tự vẽ lại theo đúng tỉ lệ số anh nhập.</p>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const H=$('H'),W=$('W'),U=$('unit'),N=$('n');
+const F={mm:1,cm:10,m:1000};
+const DP={mm:2,cm:3,m:5};
+const num=s=>{s=String(s).trim().replace(/\s/g,'').replace(',','.');return s===''?NaN:Number(s)};
+const fmt=(v,d)=>v.toLocaleString('vi-VN',{minimumFractionDigits:0,maximumFractionDigits:d});
+let last='';
+
+try{const s=JSON.parse(localStorage.getItem('ubolt')||'null');if(s){H.value=s.H;W.value=s.W;U.value=s.U;N.value=s.N}}catch(e){}
+
+function draw(h,w,ok,u){
+  const svg=$('fig');
+  const cx=200,top=70,sw=22;
+  let s=1;
+  if(ok){s=Math.min(230/w,330/h)}else{h=210;w=170;s=Math.min(230/w,330/h)}
+  const hw=w*s/2,lx=cx-hw,rx=cx+hw,cy=top+(h-w/2)*s,by=top+h*s;
+  const p=`M${lx} ${top} L${lx} ${cy} A${hw} ${hw} 0 0 0 ${rx} ${cy} L${rx} ${top}`;
+  const th=Math.min(70,(cy-top)*0.6);
+  const lbl=v=>ok?fmt(v,DP[u])+' '+u:'';
+  svg.innerHTML=`
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9z" fill="context-stroke"/></marker>
+  <pattern id="t" width="30" height="6" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="30" y2="4" stroke="var(--rodEdge)" stroke-width="1.4"/></pattern></defs>
+  <path d="${p}" fill="none" stroke="var(--rodEdge)" stroke-width="${sw+4}"/>
+  <path d="${p}" fill="none" stroke="var(--rod)" stroke-width="${sw}"/>
+  <rect x="${lx-sw/2}" y="${top}" width="${sw}" height="${th}" fill="url(#t)"/>
+  <rect x="${rx-sw/2}" y="${top}" width="${sw}" height="${th}" fill="url(#t)"/>
+  <path d="${p}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="9 6"/>
+  <line x1="${lx}" y1="${top-14}" x2="${lx}" y2="${top-48}" stroke="var(--w)" stroke-dasharray="4 3"/>
+  <line x1="${rx}" y1="${top-14}" x2="${rx}" y2="${top-48}" stroke="var(--w)" stroke-dasharray="4 3"/>
+  <line x1="${lx}" y1="${top-40}" x2="${rx}" y2="${top-40}" stroke="var(--w)" stroke-width="3" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="${cx}" y="${top-50}" fill="var(--w)" font-family="Inter Tight,sans-serif" font-weight="700" font-size="24" text-anchor="middle">W <tspan font-size="16" font-weight="600">${lbl(w)}</tspan></text>
+  <line x1="${rx+sw/2+4}" y1="${top}" x2="${rx+70}" y2="${top}" stroke="var(--h)" stroke-dasharray="4 3"/>
+  <line x1="${cx}" y1="${by}" x2="${rx+70}" y2="${by}" stroke="var(--h)" stroke-dasharray="4 3"/>
+  <line x1="${rx+58}" y1="${top}" x2="${rx+58}" y2="${by}" stroke="var(--h)" stroke-width="3" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="${rx+68}" y="${(top+by)/2}" fill="var(--h)" font-family="Inter Tight,sans-serif" font-weight="700" font-size="24">H</text>
+  <text x="${rx+68}" y="${(top+by)/2+22}" fill="var(--h)" font-family="Inter,sans-serif" font-weight="600" font-size="14">${lbl(h)}</text>`;
+}
+
+function calc(){
+  const h=num(H.value),w=num(W.value),u=U.value;
+  let n=Math.floor(num(N.value));if(!(n>0))n=1;
+  H.classList.toggle('bad',!(h>0));W.classList.toggle('bad',!(w>0));
+  let err='';
+  if(!(h>0)||!(w>0))err='Nhập H và W là số lớn hơn 0.';
+  else if(h<w/2){err='H phải từ W/2 trở lên (chữ U không có chân thẳng âm).';H.classList.add('bad')}
+  const ok=!err;
+  draw(h,w,ok,u);
+  try{localStorage.setItem('ubolt',JSON.stringify({H:H.value,W:W.value,U:u,N:N.value}))}catch(e){}
+  if(!ok){$('out').innerHTML='<div class="err"></div>';$('out').firstChild.textContent=err;$('conv').textContent='';$('tot').textContent='';last='';return}
+  const legs=2*h-w,arc=Math.PI*w/2,L=legs+arc,mm=L*F[u];
+  $('out').innerHTML=`<strong>${fmt(L,DP[u])}<span>${u}</span></strong>`;
+  $('conv').innerHTML=Object.keys(F).filter(k=>k!==u).map(k=>`<span>= ${fmt(mm/F[k],DP[k])} ${k}</span>`).join('');
+  const T=L*n,Tm=mm*n/1000;
+  $('tot').innerHTML=`${fmt(T,DP[u])} ${u}<small>Tổng chiều dài thép cho ${fmt(n,0)} cái (≈ ${fmt(Tm,3)} m)</small>`;
+  last=`Bu lông U: H = ${fmt(h,DP[u])} ${u}, W = ${fmt(w,DP[u])} ${u}\nL = 2H − W + π×W/2 = ${fmt(L,DP[u])} ${u}`+(n>1?`\nSố lượng ${n} cái: tổng ${fmt(T,DP[u])} ${u}`:'');
+}
+
+let prevU=U.value;
+U.addEventListener('change',()=>{
+  const k=F[prevU]/F[U.value];
+  for(const el of [H,W]){const v=num(el.value);if(v>0)el.value=String(+(v*k).toFixed(6)).replace('.',',')}
+  prevU=U.value;calc();
+});
+for(const el of [H,W,N])el.addEventListener('input',calc);
+$('reset').addEventListener('click',()=>{H.value='';W.value='';N.value='1';calc();H.focus()});
+$('copy').addEventListener('click',async()=>{
+  if(!last){$('msg').textContent='Chưa có kết quả để sao chép.';return}
+  try{await navigator.clipboard.writeText(last);$('msg').textContent='Đã sao chép.'}catch(e){$('msg').textContent='Trình duyệt chặn sao chép, anh bôi đen số để chép tay.'}
+});
+calc();
+}
+</script>
+</body>
+</html>
